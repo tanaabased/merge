@@ -30,4 +30,19 @@ variable.preserved.toFixed();
 variable.maybe.toUpperCase();
 arrayContract([1], ['two'], 'last')[0]?.toUpperCase();
 arrayContract([1], ['two'], 'first')[0]?.toFixed();
-void [value, impossible, optionalValue, optionalProperty];
+type Ports = { ports: number[] };
+merge<Ports, Ports>({ ports: [1] }, { ports: [2] }, 'concat').ports[0]?.toFixed();
+const grouped = merge({ ports: [1] }, { ports: [2] }, 'aoa');
+const entries: (number | number[])[] = grouped.ports;
+// @ts-expect-error Grouped entries can be arrays.
+const flat: number[] = grouped.ports;
+const fallback = merge({ nested: { ports: [1] } }, [{ nested: { ports: [2] } }] as const, [
+  'merge:id',
+  'aoa',
+]);
+// @ts-expect-error Keyed fallback can group primitive arrays.
+const flatFallback: readonly number[] = fallback.nested.ports;
+merge({ ports: [1] }, { ports: [2] }).ports[0]?.toFixed();
+merge({ ports: [1] }, { ports: [2] }, 'concat').ports[0]?.toFixed();
+merge({ ports: [1] }, { ports: [2] }, ['concat', 'aoa']).ports[0]?.toFixed();
+void [value, impossible, optionalValue, optionalProperty, entries, flat, flatFallback];

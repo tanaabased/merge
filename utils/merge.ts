@@ -5,8 +5,8 @@ import mergeArrays from './merge-arrays.js';
 import type { ArrayMergeStrategy } from './merge-arrays.js';
 
 /** Primary array strategy and optional fallback for target arrays without plain objects. */
-export type MergeArrayStrategies =
-  ArrayMergeStrategy | readonly [ArrayMergeStrategy, ArrayMergeStrategy?];
+export type MergeArrayStrategies<Strategy extends ArrayMergeStrategy = ArrayMergeStrategy> =
+  Strategy | readonly [Strategy, Strategy?];
 
 /** The callable public contract of `merge`. */
 export type Merge = typeof merge;
@@ -15,40 +15,50 @@ type RequiredKeys<Value> = {
   [Key in keyof Value]-?: object extends Pick<Value, Key> ? never : Key;
 }[keyof Value];
 
-type MergeValue<Target, Source> = Target extends readonly unknown[]
-  ? Target | Source
+type ActiveStrategy<Strategies> = Strategies extends readonly [infer Primary, ...infer Rest]
+  ? Primary extends 'merge' | `merge:${string}`
+    ? Primary | Rest[0]
+    : Primary
+  : Strategies;
+
+type MergeArrayValue<Target extends readonly unknown[], Source, Strategy> = Strategy extends 'aoa'
+  ? Array<Target[number] | Target | Source>
+  : Target | Source;
+
+type MergeValue<Target, Source, Strategy> = Target extends readonly unknown[]
+  ? MergeArrayValue<Target, Source, ActiveStrategy<Strategy>>
   : Source extends readonly unknown[]
     ? Target | Source
     : Target extends object
       ? Source extends object
-        ? MergeResult<Target, Source>
+        ? MergeResult<Target, Source, Strategy>
         : Target | Source
       : Target | Source;
 
-type ValueAt<Target, Source, Key extends PropertyKey> = Key extends keyof Source
+type ValueAt<Target, Source, Key extends PropertyKey, Strategy> = Key extends keyof Source
   ? Key extends keyof Target
-    ? MergeValue<Target[Key], Source[Key]>
+    ? MergeValue<Target[Key], Source[Key], Strategy>
     : Source[Key]
   : Key extends keyof Target
     ? Target[Key]
     : never;
 
-type MergeResult<Target, Source> = {
-  [Key in RequiredKeys<Target> | RequiredKeys<Source>]: ValueAt<Target, Source, Key>;
+type MergeResult<Target, Source, Strategy> = {
+  [Key in RequiredKeys<Target> | RequiredKeys<Source>]: ValueAt<Target, Source, Key, Strategy>;
 } & {
   [
     Key in Exclude<keyof Target | keyof Source, RequiredKeys<Target> | RequiredKeys<Source>>
-  ]?: ValueAt<Target, Source, Key>;
+  ]?: ValueAt<Target, Source, Key, Strategy>;
 };
 
-type MergeSources<Target, Sources extends readonly object[]> = Sources extends readonly [
+type MergeSources<Target, Sources extends readonly object[], Strategy> = Sources extends readonly [
   infer First extends object,
   ...infer Rest extends readonly object[],
 ]
-  ? MergeSources<MergeResult<Target, First>, Rest>
+  ? MergeSources<MergeResult<Target, First, Strategy>, Rest, Strategy>
   : Sources extends readonly []
     ? Target
-    : MergeResult<Target, Partial<Sources[number]>>;
+    : MergeResult<Target, Partial<Sources[number]>, Strategy>;
 
 type MutableObject = Record<PropertyKey, unknown>;
 
@@ -61,8 +71,9 @@ type MutableObject = Record<PropertyKey, unknown>;
  * index-based merge, not whole-array replacement. See `mergeArrays` for strategy behavior.
  *
  * Return types preserve additive properties and conservatively union conflicting values; they
- * do not model every strategy's overwrite behavior. Unsupported inputs retain incidental
- * Lodash/native-array behavior, not a validation or coercion contract.
+ * include possible nested entries for direct or fallback `aoa` but do not model every strategy's
+ * overwrite behavior. Unsupported inputs retain incidental Lodash/native-array behavior,
+ * not a validation or coercion contract.
  *
  * @param object - Mutable target. The target and its nested values may be mutated.
  * @param sources - One source object or an ordered array of source objects. An empty array is a no-op.
@@ -75,11 +86,17 @@ type MutableObject = Record<PropertyKey, unknown>;
  * // { tags: ['stable', 'preview'] }
  * ```
  */
-function merge<Target extends object, Sources extends readonly object[]>(
+function merge<
+  Target extends object,
+  Sources extends readonly object[],
+  const Strategies extends MergeArrayStrategies = MergeArrayStrategies<
+    Exclude<ArrayMergeStrategy, 'aoa'>
+  >,
+>(
   object: Target,
   sources: Sources,
-  arrayMergeStrategies?: MergeArrayStrategies,
-): MergeSources<Target, Sources>;
+  arrayMergeStrategies?: Strategies,
+): MergeSources<Target, Sources, Strategies>;
 /**
  * Merges one source into the target using the same strategy and mutation rules as the source-list overload.
  * @param object - Mutable target; nested target values may also change.
@@ -87,11 +104,17 @@ function merge<Target extends object, Sources extends readonly object[]>(
  * @param arrayMergeStrategies - Strategy or `[primary, fallback]`; defaults to `['merge:id', 'replace']`.
  * @returns The same target object. Conflicting value types remain conservative unions.
  */
-function merge<Target extends object, Source extends object>(
+function merge<
+  Target extends object,
+  Source extends object,
+  const Strategies extends MergeArrayStrategies = MergeArrayStrategies<
+    Exclude<ArrayMergeStrategy, 'aoa'>
+  >,
+>(
   object: Target,
   sources: Source,
-  arrayMergeStrategies?: MergeArrayStrategies,
-): MergeResult<Target, Source>;
+  arrayMergeStrategies?: Strategies,
+): MergeResult<Target, Source, Strategies>;
 // Adapted from Lando commit 9cc398d21bf35b8662a199fb9815024d24d599c1 under the MIT License.
 function merge(
   object: MutableObject,

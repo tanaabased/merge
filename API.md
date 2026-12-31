@@ -41,10 +41,16 @@ The callable public contract of `mergeArrays`.
 ### MergeArrayStrategies
 
 ```ts
-type MergeArrayStrategies = ArrayMergeStrategy | readonly [ArrayMergeStrategy, ArrayMergeStrategy?];
+type MergeArrayStrategies<Strategy> = Strategy | readonly [Strategy, Strategy?];
 ```
 
 Primary array strategy and optional fallback for target arrays without plain objects.
+
+#### Type Parameters
+
+| Type Parameter                                                   | Default type                                |
+| ---------------------------------------------------------------- | ------------------------------------------- |
+| `Strategy` _extends_ [`ArrayMergeStrategy`](#arraymergestrategy) | [`ArrayMergeStrategy`](#arraymergestrategy) |
 
 ## Variables
 
@@ -52,19 +58,27 @@ Primary array strategy and optional fallback for target arrays without plain obj
 
 ```ts
 const merge: {
-  <Target, Sources>(object, sources, arrayMergeStrategies?): MergeSources<Target, Sources>;
-  <Target, Source>(object, sources, arrayMergeStrategies?): MergeResult<Target, Source>;
+  <Target, Sources, Strategies>(
+    object,
+    sources,
+    arrayMergeStrategies?,
+  ): MergeSources<Target, Sources, Strategies>;
+  <Target, Source, Strategies>(
+    object,
+    sources,
+    arrayMergeStrategies?,
+  ): MergeResult<Target, Source, Strategies>;
 } = mergeFunction;
 ```
 
 #### Call Signature
 
 ```ts
-<Target, Sources>(
+<Target, Sources, Strategies>(
    object,
    sources,
    arrayMergeStrategies?
-): MergeSources<Target, Sources>;
+): MergeSources<Target, Sources, Strategies>;
 ```
 
 Deeply merges one or more sources into a mutable target, from left to right.
@@ -75,27 +89,29 @@ plain objects merge by `id`; other target arrays use the fallback. `replace` mea
 index-based merge, not whole-array replacement. See `mergeArrays` for strategy behavior.
 
 Return types preserve additive properties and conservatively union conflicting values; they
-do not model every strategy's overwrite behavior. Unsupported inputs retain incidental
-Lodash/native-array behavior, not a validation or coercion contract.
+include possible nested entries for direct or fallback `aoa` but do not model every strategy's
+overwrite behavior. Unsupported inputs retain incidental Lodash/native-array behavior,
+not a validation or coercion contract.
 
 ##### Type Parameters
 
-| Type Parameter                          |
-| --------------------------------------- |
-| `Target` _extends_ `object`             |
-| `Sources` _extends_ readonly `object`[] |
+| Type Parameter                                                                                                        | Default type                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Target` _extends_ `object`                                                                                           | -                                                                                                                                             |
+| `Sources` _extends_ readonly `object`[]                                                                               | -                                                                                                                                             |
+| `Strategies` _extends_ [`MergeArrayStrategies`](#mergearraystrategies)\<[`ArrayMergeStrategy`](#arraymergestrategy)\> | [`MergeArrayStrategies`](#mergearraystrategies)\<`"concat"` \| `"replace"` \| `` `merge:${string}` `` \| `"first"` \| `"last"` \| `"merge"`\> |
 
 ##### Parameters
 
-| Parameter               | Type                                            | Description                                                                                                                                              |
-| ----------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `object`                | `Target`                                        | Mutable target. The target and its nested values may be mutated.                                                                                         |
-| `sources`               | `Sources`                                       | One source object or an ordered array of source objects. An empty array is a no-op.                                                                      |
-| `arrayMergeStrategies?` | [`MergeArrayStrategies`](#mergearraystrategies) | Primary strategy or `[primary, fallback]` tuple. Defaults to `['merge:id', 'replace']`; an omitted fallback is `replace`. An empty tuple is unsupported. |
+| Parameter               | Type         | Description                                                                                                                                              |
+| ----------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `object`                | `Target`     | Mutable target. The target and its nested values may be mutated.                                                                                         |
+| `sources`               | `Sources`    | One source object or an ordered array of source objects. An empty array is a no-op.                                                                      |
+| `arrayMergeStrategies?` | `Strategies` | Primary strategy or `[primary, fallback]` tuple. Defaults to `['merge:id', 'replace']`; an omitted fallback is `replace`. An empty tuple is unsupported. |
 
 ##### Returns
 
-`MergeSources`\<`Target`, `Sources`\>
+`MergeSources`\<`Target`, `Sources`, `Strategies`\>
 
 The same target object, with source values deeply merged into it.
 
@@ -109,33 +125,34 @@ merge({ tags: ['stable'] }, { tags: ['preview'] }, 'concat');
 #### Call Signature
 
 ```ts
-<Target, Source>(
+<Target, Source, Strategies>(
    object,
    sources,
    arrayMergeStrategies?
-): MergeResult<Target, Source>;
+): MergeResult<Target, Source, Strategies>;
 ```
 
 Merges one source into the target using the same strategy and mutation rules as the source-list overload.
 
 ##### Type Parameters
 
-| Type Parameter              |
-| --------------------------- |
-| `Target` _extends_ `object` |
-| `Source` _extends_ `object` |
+| Type Parameter                                                                                                        | Default type                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Target` _extends_ `object`                                                                                           | -                                                                                                                                             |
+| `Source` _extends_ `object`                                                                                           | -                                                                                                                                             |
+| `Strategies` _extends_ [`MergeArrayStrategies`](#mergearraystrategies)\<[`ArrayMergeStrategy`](#arraymergestrategy)\> | [`MergeArrayStrategies`](#mergearraystrategies)\<`"concat"` \| `"replace"` \| `` `merge:${string}` `` \| `"first"` \| `"last"` \| `"merge"`\> |
 
 ##### Parameters
 
-| Parameter               | Type                                            | Description                                                               |
-| ----------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
-| `object`                | `Target`                                        | Mutable target; nested target values may also change.                     |
-| `sources`               | `Source`                                        | One source object to merge into the target.                               |
-| `arrayMergeStrategies?` | [`MergeArrayStrategies`](#mergearraystrategies) | Strategy or `[primary, fallback]`; defaults to `['merge:id', 'replace']`. |
+| Parameter               | Type         | Description                                                               |
+| ----------------------- | ------------ | ------------------------------------------------------------------------- |
+| `object`                | `Target`     | Mutable target; nested target values may also change.                     |
+| `sources`               | `Source`     | One source object to merge into the target.                               |
+| `arrayMergeStrategies?` | `Strategies` | Strategy or `[primary, fallback]`; defaults to `['merge:id', 'replace']`. |
 
 ##### Returns
 
-`MergeResult`\<`Target`, `Source`\>
+`MergeResult`\<`Target`, `Source`, `Strategies`\>
 
 The same target object. Conflicting value types remain conservative unions.
 

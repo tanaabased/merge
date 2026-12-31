@@ -61,6 +61,15 @@ describe('utils/merge', () => {
     });
   });
 
+  it('should group both arrays with aoa and append groups through keyed fallback', () => {
+    assert.deepEqual(merge({ ports: [1] }, { ports: [2] }, 'aoa').ports, [[1], [2]]);
+    assert.deepEqual(merge({ ports: [1, 2] }, { ports: [3] }, ['merge:id', 'aoa']).ports, [
+      1,
+      2,
+      [3],
+    ]);
+  });
+
   it('should defer mismatched target values to Lodash', () => {
     const target: { value: string | string[] } = { value: 'old' };
 
