@@ -37,7 +37,19 @@ const fromList = merge({}, sources, 'aoa');
 const flatList: number[] | undefined = fromList.ports;
 // @ts-expect-error Keyed fallback can also group source-only arrays.
 const flatListFallback: number[] | undefined = merge({}, sources, ['merge:id', 'aoa']).ports;
-const possibleGroups: (number | number[])[] | undefined = fromList.ports;
+const possibleGroups: (number | number[] | number[][])[] | undefined = fromList.ports;
+const target: Ports = { ports: [] };
+const first = merge(target, sources, 'aoa').ports[0];
+// @ts-expect-error Empty targets can produce singleton groups that get wrapped again.
+if (Array.isArray(first)) first[0]?.toFixed();
+const firstFallback = merge({ ports: [] }, sources, ['merge:id', 'aoa']).ports?.[0];
+// @ts-expect-error Keyed fallback can wrap singleton groups too.
+if (Array.isArray(firstFallback)) firstFallback[0]?.toFixed();
+const introduced = fromList.ports?.[0];
+// @ts-expect-error Earlier sources can introduce empty arrays.
+if (Array.isArray(introduced)) introduced[0]?.toFixed();
+const nonempty = merge({ ports: [1] as [number] }, sources, 'aoa').ports[0];
+if (Array.isArray(nonempty)) nonempty[0]?.toFixed();
 const emptyListResult: typeof fromList = {};
 const nestedSources: { service: Ports }[] = [];
 const nestedPorts = merge({}, nestedSources, 'aoa').service?.ports;

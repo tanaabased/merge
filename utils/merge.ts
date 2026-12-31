@@ -51,11 +51,15 @@ type MergeResult<Target, Source, Strategy> = {
   ]?: ValueAt<Target, Source, Key, Strategy>;
 };
 
+// Empty arrays become [Source], then [[Source], Source]. Later merges only append.
+type RepeatedEntry<Initial extends readonly unknown[], Source> =
+  Source | (0 extends Initial['length'] ? [Source] : never);
+
 // Later sources can group arrays introduced by earlier sources, even under nested keys.
 type RepeatedSource<Target, Source> = Source extends readonly unknown[]
   ? Target extends readonly unknown[]
-    ? Source
-    : Source | MergeArrayValue<Source, Source, 'aoa'>
+    ? RepeatedEntry<Target, Source>
+    : Source | MergeArrayValue<Source, RepeatedEntry<Source, Source>, 'aoa'>
   : Source extends (...args: never[]) => unknown
     ? Source
     : Source extends object

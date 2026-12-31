@@ -79,6 +79,15 @@ describe('utils/merge', () => {
     assert.deepEqual(merge({}, sources.slice(0, 0), 'aoa'), {});
   });
 
+  it('should wrap singleton groups when ports start empty', () => {
+    const sources: { ports: number[] }[] = [{ ports: [1] }, { ports: [2] }];
+    const expected = { ports: [[[1]], [2]] };
+
+    assert.deepEqual(merge({ ports: [] }, sources, 'aoa'), expected);
+    assert.deepEqual(merge({ ports: [] }, sources, ['merge:id', 'aoa']), expected);
+    assert.deepEqual(merge({}, [{ ports: [] }, ...sources], 'aoa'), expected);
+  });
+
   it('should defer mismatched target values to Lodash', () => {
     const target: { value: string | string[] } = { value: 'old' };
 
