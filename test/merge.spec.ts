@@ -70,6 +70,15 @@ describe('utils/merge', () => {
     ]);
   });
 
+  it('should group arrays introduced by earlier sources in variable-length lists', () => {
+    const sources: { ports: number[] }[] = [{ ports: [1] }, { ports: [2] }];
+
+    assert.deepEqual(merge({}, sources, 'aoa'), { ports: [[1], [2]] });
+    assert.deepEqual(merge({}, sources, ['merge:id', 'aoa']), { ports: [[1], [2]] });
+    assert.deepEqual(merge({}, sources, 'concat'), { ports: [1, 2] });
+    assert.deepEqual(merge({}, sources.slice(0, 0), 'aoa'), {});
+  });
+
   it('should defer mismatched target values to Lodash', () => {
     const target: { value: string | string[] } = { value: 'old' };
 

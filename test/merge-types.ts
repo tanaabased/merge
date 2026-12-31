@@ -31,6 +31,21 @@ variable.maybe.toUpperCase();
 arrayContract([1], ['two'], 'last')[0]?.toUpperCase();
 arrayContract([1], ['two'], 'first')[0]?.toFixed();
 type Ports = { ports: number[] };
+const sources: Ports[] = [{ ports: [1] }, { ports: [2] }];
+const fromList = merge({}, sources, 'aoa');
+// @ts-expect-error Later sources can group arrays introduced by earlier sources.
+const flatList: number[] | undefined = fromList.ports;
+// @ts-expect-error Keyed fallback can also group source-only arrays.
+const flatListFallback: number[] | undefined = merge({}, sources, ['merge:id', 'aoa']).ports;
+const possibleGroups: (number | number[])[] | undefined = fromList.ports;
+const emptyListResult: typeof fromList = {};
+const nestedSources: { service: Ports }[] = [];
+const nestedPorts = merge({}, nestedSources, 'aoa').service?.ports;
+// @ts-expect-error Nested arrays can also be introduced and grouped later.
+const nestedFlat: number[] | undefined = nestedPorts;
+const concatenated: number[] | undefined = merge({}, sources, 'concat').ports;
+void [flatList, flatListFallback, possibleGroups, emptyListResult, nestedFlat, concatenated];
+
 merge<Ports, Ports>({ ports: [1] }, { ports: [2] }, 'concat').ports[0]?.toFixed();
 const grouped = merge({ ports: [1] }, { ports: [2] }, 'aoa');
 const entries: (number | number[])[] = grouped.ports;

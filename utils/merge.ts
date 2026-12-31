@@ -51,6 +51,22 @@ type MergeResult<Target, Source, Strategy> = {
   ]?: ValueAt<Target, Source, Key, Strategy>;
 };
 
+// Later sources can group arrays introduced by earlier sources, even under nested keys.
+type RepeatedSource<Target, Source> = Source extends readonly unknown[]
+  ? Target extends readonly unknown[]
+    ? Source
+    : Source | MergeArrayValue<Source, Source, 'aoa'>
+  : Source extends (...args: never[]) => unknown
+    ? Source
+    : Source extends object
+      ? {
+          [Key in keyof Source]: RepeatedSource<
+            Key extends keyof Target ? Target[Key] : unknown,
+            Source[Key]
+          >;
+        }
+      : Source;
+
 type MergeSources<Target, Sources extends readonly object[], Strategy> = Sources extends readonly [
   infer First extends object,
   ...infer Rest extends readonly object[],
@@ -58,7 +74,15 @@ type MergeSources<Target, Sources extends readonly object[], Strategy> = Sources
   ? MergeSources<MergeResult<Target, First, Strategy>, Rest, Strategy>
   : Sources extends readonly []
     ? Target
-    : MergeResult<Target, Partial<Sources[number]>, Strategy>;
+    : MergeResult<
+        Target,
+        Partial<
+          'aoa' extends ActiveStrategy<Strategy>
+            ? RepeatedSource<Target, Sources[number]>
+            : Sources[number]
+        >,
+        Strategy
+      >;
 
 type MutableObject = Record<PropertyKey, unknown>;
 
